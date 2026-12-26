@@ -1,0 +1,72 @@
+{
+  "name": "dsh-smart-ui",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Give DeepSeek Harness agents a declarative way to render interactive calculators, charts, tables and forms inside a conversation.",
+  "license": "MIT",
+  "author": "superltmajor-pixel",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/superltmajor-pixel/dsh-smart-ui.git"
+  },
+  "homepage": "https://github.com/superltmajor-pixel/dsh-smart-ui#readme",
+  "bugs": "https://github.com/superltmajor-pixel/dsh-smart-ui/issues",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "deepseek",
+    "dsh",
+    "npm",
+    "smart-ui",
+    "interactive-ui",
+    "generative-ui",
+    "calculator",
+    "charts",
+    "forms"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "expression.js",
+    "protocol.js",
+    "cordis.patch.yml",
+    "icon.svg",
+    "locale/*.json",
+    "docs",
+    "examples",
+    "tests",
+    "README.md",
+    "README.en.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-tool",
+        "@deepseek-ai/dsh-client-ui-chat"
+      ]
+    }
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.5"
+  },
+  "scripts": {
+    "test": "node tests/package-check.mjs && node --test tests/*.test.mjs"
+  }
+}

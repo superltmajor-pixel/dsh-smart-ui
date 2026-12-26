@@ -1,0 +1,81 @@
+{
+  "version": "0.1",
+  "title": "周末安排对比",
+  "description": "选择预算和节奏，快速比较三个周末方案。",
+  "initial": {
+    "budget": 2,
+    "pace": 2
+  },
+  "root": {
+    "type": "stack",
+    "gap": "md",
+    "children": [
+      { "type": "text", "text": "先选你在意的两个维度，下面的匹配度会跟着变化。", "tone": "muted" },
+      {
+        "type": "grid",
+        "columns": 2,
+        "children": [
+          {
+            "type": "select",
+            "bind": "budget",
+            "label": "预算偏好",
+            "options": [
+              { "label": "省一点", "value": 1 },
+              { "label": "适中", "value": 2 },
+              { "label": "愿意多花", "value": 3 }
+            ]
+          },
+          {
+            "type": "select",
+            "bind": "pace",
+            "label": "节奏偏好",
+            "options": [
+              { "label": "慢下来", "value": 1 },
+              { "label": "劳逸结合", "value": 2 },
+              { "label": "多安排一点", "value": 3 }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "grid",
+        "columns": 3,
+        "children": [
+          { "type": "metric", "label": "城市漫步", "value": { "expr": "round(100 - abs(budget - 1) * 18 - abs(pace - 1) * 12)" }, "suffix": " 分", "hint": "公园、老街、咖啡店" },
+          { "type": "metric", "label": "近郊徒步", "value": { "expr": "round(100 - abs(budget - 2) * 18 - abs(pace - 3) * 12)" }, "suffix": " 分", "hint": "需要早一点出发" },
+          { "type": "metric", "label": "手作体验", "value": { "expr": "round(100 - abs(budget - 3) * 18 - abs(pace - 2) * 12)" }, "suffix": " 分", "hint": "适合想专注做点东西" }
+        ]
+      },
+      {
+        "type": "table",
+        "caption": "三个方案的侧重点",
+        "columns": [
+          { "key": "plan", "label": "方案" },
+          { "key": "budget", "label": "预算" },
+          { "key": "pace", "label": "节奏" },
+          { "key": "best", "label": "最适合" }
+        ],
+        "rows": [
+          { "plan": "城市漫步", "budget": "低", "pace": "慢", "best": "想轻松走走" },
+          { "plan": "近郊徒步", "budget": "中", "pace": "较快", "best": "想接触自然" },
+          { "plan": "手作体验", "budget": "较高", "pace": "适中", "best": "想专注体验" }
+        ]
+      },
+      {
+        "type": "chart",
+        "kind": "bar",
+        "categories": ["城市漫步", "近郊徒步", "手作体验"],
+        "series": [
+          { "label": "匹配度", "values": [
+            { "expr": "round(100 - abs(budget - 1) * 18 - abs(pace - 1) * 12)" },
+            { "expr": "round(100 - abs(budget - 2) * 18 - abs(pace - 3) * 12)" },
+            { "expr": "round(100 - abs(budget - 3) * 18 - abs(pace - 2) * 12)" }
+          ] }
+        ],
+        "height": 180
+      },
+      { "type": "callout", "tone": "success", "text": "这些分数只是按偏好做的示意排序，不是事实预测。选一个你真正想去的就好。" },
+      { "type": "button", "label": "恢复默认偏好", "variant": "secondary", "action": { "type": "reset" } }
+    ]
+  }
+}

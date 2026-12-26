@@ -1,0 +1,12 @@
+{
+  "version":"0.1", "title":"旅行预算", "description":"按每人每天餐饮 120 元、每晚一间房估算，不含交通。",
+  "initial":{"people":2,"days":4,"room":360},
+  "root":{"type":"stack","children":[
+    {"type":"metric","label":"食宿合计","emphasis":"primary","value":{"expr":"people*days*120+(days-1)*room"},"suffix":"元"},
+    {"type":"grid","columns":2,"children":[
+      {"type":"number","label":"同行人数","bind":"people","min":1,"max":3,"step":1},
+      {"type":"select","label":"每晚房费","bind":"room","options":[{"label":"经济 · 240 元","value":240},{"label":"舒适 · 360 元","value":360},{"label":"精品 · 580 元","value":580}]}
+    ]},
+    {"type":"slider","label":"行程","bind":"days","min":1,"max":14,"suffix":"天"}
+  ]}
+}

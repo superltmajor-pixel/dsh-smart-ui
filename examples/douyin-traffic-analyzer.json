@@ -1,0 +1,289 @@
+{
+  "version": "0.1",
+  "title": "抖音流量分析模型",
+  "description": "基于示例基准评分，仅供比较，不代表抖音官方推荐算法。",
+  "initial": {
+    "views": 120000,
+    "likes": 4800,
+    "comments": 320,
+    "shares": 180,
+    "saves": 650,
+    "follows": 420,
+    "completion": 35,
+    "hook": 55,
+    "likeBench": 3,
+    "commentBench": 0.3,
+    "shareBench": 0.2,
+    "saveBench": 0.6,
+    "followBench": 0.4,
+    "completionBench": 30,
+    "hookBench": 55,
+    "simulatedCompletion": 35
+  },
+  "root": {
+    "type": "stack",
+    "gap": "md",
+    "children": [
+      {
+        "type": "metric",
+        "label": "综合健康度",
+        "value": { "expr": "round(0.25 * min(100, (likes / views * 100) / likeBench * 100) + 0.15 * min(100, (comments / views * 100) / commentBench * 100) + 0.15 * min(100, (shares / views * 100) / shareBench * 100) + 0.10 * min(100, (saves / views * 100) / saveBench * 100) + 0.15 * min(100, (follows / views * 100) / followBench * 100) + 0.20 * min(100, completion / completionBench * 100))" },
+        "suffix": " / 100",
+        "emphasis": "primary"
+      },
+      {
+        "type": "grid",
+        "columns": 3,
+        "children": [
+          {
+            "type": "metric",
+            "label": "总互动率",
+            "value": { "expr": "(likes + comments + shares + saves) / views * 100" },
+            "suffix": "%"
+          },
+          {
+            "type": "metric",
+            "label": "转粉率",
+            "value": { "expr": "follows / views * 100" },
+            "suffix": "%"
+          },
+          {
+            "type": "metric",
+            "label": "完播率",
+            "value": { "expr": "completion" },
+            "suffix": "%"
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "label": "修改基础数据",
+        "children": [
+          {
+            "type": "grid",
+            "columns": 2,
+            "children": [
+              {
+                "type": "number",
+                "bind": "views",
+                "label": "播放量",
+                "min": 1,
+                "max": 100000000,
+                "step": 1
+              },
+              {
+                "type": "number",
+                "bind": "likes",
+                "label": "点赞数",
+                "min": 0,
+                "max": 10000000,
+                "step": 1
+              },
+              {
+                "type": "number",
+                "bind": "comments",
+                "label": "评论数",
+                "min": 0,
+                "max": 1000000,
+                "step": 1
+              },
+              {
+                "type": "number",
+                "bind": "shares",
+                "label": "分享数",
+                "min": 0,
+                "max": 1000000,
+                "step": 1
+              },
+              {
+                "type": "number",
+                "bind": "saves",
+                "label": "收藏数",
+                "min": 0,
+                "max": 1000000,
+                "step": 1
+              },
+              {
+                "type": "number",
+                "bind": "follows",
+                "label": "新增粉丝",
+                "min": 0,
+                "max": 1000000,
+                "step": 1
+              },
+              {
+                "type": "slider",
+                "bind": "completion",
+                "label": "完播率",
+                "min": 0,
+                "max": 100,
+                "step": 1,
+                "suffix": "%"
+              },
+              {
+                "type": "slider",
+                "bind": "hook",
+                "label": "5 秒完播率",
+                "min": 0,
+                "max": 100,
+                "step": 1,
+                "suffix": "%"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "switcher",
+        "labels": [
+          "图表",
+          "表格"
+        ],
+        "children": [
+          {
+            "type": "chart",
+            "kind": "bar",
+            "categories": [
+              "点赞率",
+              "评论率",
+              "分享率",
+              "收藏率",
+              "转粉率",
+              "完播率",
+              "5 秒完播率"
+            ],
+            "series": [
+              {
+                "label": "相对基准指数",
+                "values": [
+                  { "expr": "round((likes / views * 100) / likeBench * 100)" },
+                  { "expr": "round((comments / views * 100) / commentBench * 100)" },
+                  { "expr": "round((shares / views * 100) / shareBench * 100)" },
+                  { "expr": "round((saves / views * 100) / saveBench * 100)" },
+                  { "expr": "round((follows / views * 100) / followBench * 100)" },
+                  { "expr": "round(completion / completionBench * 100)" },
+                  { "expr": "round(hook / hookBench * 100)" }
+                ]
+              }
+            ],
+            "referenceLine": 100,
+            "referenceLabel": "指数 100 表示达标，75 表示低于基准 25%",
+            "showValues": true,
+            "height": 210
+          },
+          {
+            "type": "table",
+            "caption": "相对基准为图表指数减去 100，负值表示低于基准。各项均以 % 表示。",
+            "columns": [
+              {
+                "key": "name",
+                "label": "指标"
+              },
+              {
+                "key": "value",
+                "label": "你的值"
+              },
+              {
+                "key": "bench",
+                "label": "参考基准"
+              },
+              {
+                "key": "delta",
+                "label": "相对基准"
+              }
+            ],
+            "rows": [
+              {
+                "name": "点赞率",
+                "value": { "expr": "likes / views * 100" },
+                "bench": { "expr": "likeBench" },
+                "delta": { "expr": "round((likes / views * 100) / likeBench * 100 - 100)" }
+              },
+              {
+                "name": "评论率",
+                "value": { "expr": "comments / views * 100" },
+                "bench": { "expr": "commentBench" },
+                "delta": { "expr": "round((comments / views * 100) / commentBench * 100 - 100)" }
+              },
+              {
+                "name": "分享率",
+                "value": { "expr": "shares / views * 100" },
+                "bench": { "expr": "shareBench" },
+                "delta": { "expr": "round((shares / views * 100) / shareBench * 100 - 100)" }
+              },
+              {
+                "name": "收藏率",
+                "value": { "expr": "saves / views * 100" },
+                "bench": { "expr": "saveBench" },
+                "delta": { "expr": "round((saves / views * 100) / saveBench * 100 - 100)" }
+              },
+              {
+                "name": "转粉率",
+                "value": { "expr": "follows / views * 100" },
+                "bench": { "expr": "followBench" },
+                "delta": { "expr": "round((follows / views * 100) / followBench * 100 - 100)" }
+              },
+              {
+                "name": "完播率",
+                "value": { "expr": "completion" },
+                "bench": { "expr": "completionBench" },
+                "delta": { "expr": "round(completion / completionBench * 100 - 100)" }
+              },
+              {
+                "name": "5 秒完播率",
+                "value": { "expr": "hook" },
+                "bench": { "expr": "hookBench" },
+                "delta": { "expr": "round(hook / hookBench * 100 - 100)" }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "grid",
+        "columns": 2,
+        "children": [
+          {
+            "type": "slider",
+            "bind": "simulatedCompletion",
+            "label": "模拟完播率",
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "suffix": "%"
+          },
+          {
+            "type": "metric",
+            "label": "模拟健康度",
+            "value": { "expr": "round(0.25 * min(100, (likes / views * 100) / likeBench * 100) + 0.15 * min(100, (comments / views * 100) / commentBench * 100) + 0.15 * min(100, (shares / views * 100) / shareBench * 100) + 0.10 * min(100, (saves / views * 100) / saveBench * 100) + 0.15 * min(100, (follows / views * 100) / followBench * 100) + 0.20 * min(100, simulatedCompletion / completionBench * 100))" },
+            "suffix": " / 100",
+            "hint": "完播率达到 30% 即得满分。向左拖到 30% 以下可查看分数变化。",
+            "emphasis": "quiet"
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "label": "计算依据",
+        "children": [
+          {
+            "type": "text",
+            "text": "按基准归一化后的加权分：点赞 25% / 评论 15% / 分享 15% / 收藏 10% / 转粉 15% / 完播 20%。各项达到基准即得满分，5 秒完播率仅供参考。"
+          },
+          {
+            "type": "text",
+            "text": "总互动率为点赞、评论、分享、收藏总数除以播放量。模拟时只替换完播率，实际数据保持不变。"
+          }
+        ]
+      },
+      {
+        "type": "button",
+        "label": "重置",
+        "variant": "secondary",
+        "action": {
+          "type": "reset"
+        }
+      }
+    ]
+  }
+}

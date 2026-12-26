@@ -1,0 +1,5 @@
+{
+  "version":"0.1", "title":"手机参数对比", "description":"以下为虚构机型的示例数据。",
+  "root":{"type":"table","columns":[{"key":"model","label":"机型"},{"key":"weight","label":"重量（克）"},{"key":"battery","label":"电池（mAh）"},{"key":"price","label":"价格（元）"}],
+    "rows":[{"model":"轻巧版","weight":168,"battery":4300,"price":3299},{"model":"标准版","weight":185,"battery":5000,"price":3799},{"model":"长续航版","weight":212,"battery":6500,"price":4199}]}
+}
