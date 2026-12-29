@@ -7,15 +7,14 @@ const root = new URL('../', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
 const manifest = JSON.parse(read('package.json'));
 assert.equal(manifest.name, 'dsh-smart-ui');
-assert.equal(manifest.version, '0.1.0');
 assert.match(manifest.version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/);
 assert.notEqual(manifest.private, true, 'publication must not be blocked by the private flag');
 assert.equal(manifest.publishConfig?.access, 'public');
 assert.equal(manifest.publishConfig?.registry, 'https://registry.npmjs.org/');
-assert.equal(manifest.license, 'MIT');
+assert.equal(manifest.license, 'SEE LICENSE IN LICENSE');
 assert.equal(manifest.author, 'superltmajor-pixel');
 assert.equal(manifest.repository?.url, 'git+https://github.com/superltmajor-pixel/dsh-smart-ui.git');
-assert.equal(manifest.engines.dsh, '^0.3.0-rc.5');
+assert.equal(manifest.engines.dsh, '^0.4.0-rc.1');
 assert.equal(manifest.dsh.bundle.patch, './cordis.patch.yml');
 assert.deepEqual(manifest.dsh.client.inject, ['@deepseek-ai/dsh-client-ui-tool', '@deepseek-ai/dsh-client-ui-chat']);
 assert.match(read('cordis.patch.yml'), /id:\s*dsh-smart-ui/);
@@ -23,7 +22,8 @@ assert.match(read('cordis.patch.yml'), /name:\s*dsh-smart-ui/);
 assert.match(read('client.js'), /id:\s*'dsh-smart-ui'/);
 assert.doesNotMatch(read('client.js'), /@local\//);
 assert.doesNotMatch(read('client.js'), /dsh-intelligent-ui/);
-assert.match(read('LICENSE'), /Permission is hereby granted, free of charge/);
+assert.match(read('LICENSE'), /MIT \+ NO CLAUDE License \(MITNC-1\.0\)/);
+assert.match(read('LICENSE'), /NO CLAUDE EXCLUSION/);
 for (const file of ['README.md', 'README.en.md', 'CHANGELOG.md', 'LICENSE', 'docs/PROTOCOL.md', 'docs/PROTOCOL.en.md']) {
   accessSync(new URL(file, root));
 }

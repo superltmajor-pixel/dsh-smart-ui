@@ -23,7 +23,7 @@ The `smart_ui` tool takes one JSON object argument, `spec`, structured as below 
 }
 ```
 
-- `initial` values can only be numbers, booleans or strings; every `bind` must be declared here.
+- `initial` values can only be numbers, booleans or strings; every `bind` must be declared here, and the reserved name `pi` cannot be used. `slider` initial values must lie within `min`–`max` and align with the `min + step` grid (default step 1); `number` initial values must lie within any given bounds; `select` initial values must match both the value and type of an option; `toggle` initial values must be boolean.
 - `root` is a node tree.
 
 ## Visual guidelines inside a conversation
@@ -98,4 +98,4 @@ Run `npm test` in the plugin directory to check the protocol, layout choice, sli
 { "expr": "monthly * (((1 + annualRate / 100 / 12) ^ (years * 12)) - 1) / (annualRate / 100 / 12)" }
 ```
 
-Expressions support `+ - * / % ^`, parentheses, `min`, `max`, `round`, `floor`, `ceil`, `abs`, `sqrt`, `pow` and the constant `pi`. Variables can only come from `initial`. Expressions are evaluated locally in the browser, with no model or network call.
+Expressions support `+ - * / % ^`, parentheses, `min`, `max`, `round`, `floor`, `ceil`, `abs`, `sqrt`, `pow` and the constant `pi`. `min` / `max` take at least one argument, `pow` takes exactly two, and the other functions take exactly one. Variables can only come from `initial`. Expressions are evaluated locally in the browser, with no model or network call.

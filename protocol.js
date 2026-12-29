@@ -1,4 +1,4 @@
-import { parseExpression, variablesOf } from './expression.js';
+import { evaluateParsedExpression, parseExpression, variablesOf } from './expression.js';
 
 export const SPEC_VERSION = '0.1';
 export const MAX_SPEC_CHARS = 120_000;
@@ -44,6 +44,22 @@ function stateKey(value, path, ctx) {
   if (!ctx.initialKeys.has(value)) fail(path, `state key "${value}" is not declared in initial`);
 }
 
+function numericInitial(control, ctx) {
+  const path = `$.initial.${control.bind}`;
+  const value = ctx.initial[control.bind];
+  finite(value, path);
+  if (control.min !== undefined && value < control.min) fail(path, `must be at least ${control.min}`);
+  if (control.max !== undefined && value > control.max) fail(path, `must be at most ${control.max}`);
+}
+
+function onStepGrid(value, min, step) {
+  const steps = (value - min) / step;
+  if (!Number.isFinite(steps)) return false;
+  const nearest = Math.round(steps);
+  const tolerance = Math.max(1e-9, Number.EPSILON * Math.abs(steps) * 8);
+  return Math.abs(steps - nearest) <= tolerance;
+}
+
 function valueExpr(value, path, ctx, { allowText = true } = {}) {
   if (typeof value === 'number') { finite(value, path); return; }
   if (allowText && typeof value === 'string') { string(value, path, { min: 0, max: 2000 }); return; }
@@ -52,6 +68,9 @@ function valueExpr(value, path, ctx, { allowText = true } = {}) {
     try { ast = parseExpression(value.expr); } catch (error) { fail(path + '.expr', error.message); }
     for (const name of variablesOf(ast)) {
       if (!ctx.initialKeys.has(name)) fail(path + '.expr', `unknown state key "${name}"`);
+    }
+    try { evaluateParsedExpression(ast, ctx.initial); } catch (error) {
+      fail(path + '.expr', `cannot evaluate with initial values: ${error.message}`);
     }
     return;
   }
@@ -118,6 +137,11 @@ function node(value, path, ctx, depth) {
       finite(value.max, path + '.max');
       if (value.min >= value.max) fail(path, 'slider min must be less than max');
       if (value.step !== undefined) { finite(value.step, path + '.step'); if (value.step <= 0) fail(path + '.step', 'must be positive'); }
+      numericInitial(value, ctx);
+      const step = value.step ?? 1;
+      if (!onStepGrid(ctx.initial[value.bind], value.min, step)) {
+        fail(`$.initial.${value.bind}`, `must align with slider min ${value.min} and step ${step}`);
+      }
       if (value.suffix !== undefined) string(value.suffix, path + '.suffix', { max: 24 });
       break;
     }
@@ -126,6 +150,7 @@ function node(value, path, ctx, depth) {
       string(value.label, path + '.label', { max: 160 });
       for (const key of ['min', 'max', 'step']) if (value[key] !== undefined) finite(value[key], `${path}.${key}`);
       if (value.min !== undefined && value.max !== undefined && value.min >= value.max) fail(path, 'number min must be less than max');
+      numericInitial(value, ctx);
       if (value.step !== undefined && value.step <= 0) fail(path + '.step', 'must be positive');
       if (value.suffix !== undefined) string(value.suffix, path + '.suffix', { max: 24 });
       break;
@@ -139,10 +164,14 @@ function node(value, path, ctx, depth) {
         string(option.label, `${path}.options[${index}].label`, { max: 160 });
         literal(option.value, `${path}.options[${index}].value`);
       });
+      if (!value.options.some(option => option.value === ctx.initial[value.bind])) {
+        fail(`$.initial.${value.bind}`, 'must match a select option value and type');
+      }
       break;
     case 'toggle':
       stateKey(value.bind, path + '.bind', ctx);
       string(value.label, path + '.label', { max: 160 });
+      if (typeof ctx.initial[value.bind] !== 'boolean') fail(`$.initial.${value.bind}`, 'must be a boolean');
       break;
     case 'button': {
       string(value.label, path + '.label', { max: 80 });
@@ -220,12 +249,13 @@ export function validateSpec(raw) {
   if (!isObject(initial)) fail('$.initial', 'must be an object');
   const initialKeys = new Set();
   for (const [key, value] of Object.entries(initial)) {
+    if (key === 'pi') fail('$.initial.pi', 'pi is a reserved mathematical constant');
     if (!KEY.test(key) || RESERVED.has(key)) fail(`$.initial.${key}`, 'must be a plain identifier');
     if (initialKeys.size >= 50) fail('$.initial', 'must contain at most 50 keys');
     literal(value, `$.initial.${key}`);
     initialKeys.add(key);
   }
-  const ctx = { nodes: 0, initialKeys };
+  const ctx = { nodes: 0, initialKeys, initial };
   node(spec.root, '$.root', ctx, 0);
   return spec;
 }

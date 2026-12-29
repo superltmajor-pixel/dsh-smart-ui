@@ -16,7 +16,7 @@ test('registered prompt includes proactive cases, exclusions and explicit reques
   }
 });
 
-test('host registers smart_ui and returns a concise rendered result', async () => {
+test('host confirms validation only and rejects invalid initial calculations', async () => {
   const tools = [];
   const sections = [];
   const ctx = {
@@ -35,6 +35,12 @@ test('host registers smart_ui and returns a concise rendered result', async () =
   const result = await tool.execute({ spec: example('savings-calculator') }, {});
   assert.deepEqual(result, { ok: true, version: '0.1', title: '储蓄计算器', summary: example('savings-calculator').description });
   const content = tool.output.render({ spec: 'ignored' }, result);
-  assert.match(content[0].text, /Interactive UI rendered: 储蓄计算器/);
+  assert.match(content[0].text, /Interactive UI validated: 储蓄计算器/);
+  assert.doesNotMatch(content[0].text, /rendered|displayed/i);
+  const spec = { version: '0.1', initial: { n: 2 }, root: { type: 'metric', label: 'Price', value: { expr: '10/n' } } };
+  const fallback = await tool.execute({ spec });
+  assert.match(fallback.summary, /Validated/);
+  await assert.rejects(() => tool.execute({ spec: { ...spec, initial: { n: 0 } } }),
+    /Invalid smart_ui spec: \$\.root\.value\.expr: .*Division by zero/);
   await assert.rejects(() => tool.execute({ spec: '{"version":"9.9"}' }, {}), /Invalid smart_ui spec/);
 });

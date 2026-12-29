@@ -25,7 +25,7 @@ dsh plugin --profile desktop add dsh-smart-ui
 
 Use `desktop` for the desktop app and `web` for a standalone web profile. If the earlier local development copy (old package name `dsh-intelligent-ui`) is still enabled, disable it before enabling this package so `smart_ui` is not registered twice.
 
-Currently requires DeepSeek Harness `^0.3.0-rc.5` and was verified on `0.3.0-rc.5`; re-verify before upgrading to 0.4. It uses the `tool.call.toolview` and `conversation.chat.turnTail` client slots.
+Supports DSH `^0.4.0-rc.1`, including **0.4.0-rc.2**. For DSH 0.3.0-rc.5, install `dsh-smart-ui@0.1.0`. It uses the `tool.call.toolview` and `conversation.chat.turnTail` client slots.
 
 ## Usage
 
@@ -72,7 +72,8 @@ The model needs no style fields. The renderer chooses a frame from the whole nod
 ## Limits
 
 - Only the declarative component allow-list is accepted. Model-generated HTML, CSS or JavaScript is never executed.
-- Expressions support arithmetic, parentheses and `min` / `max` / `round` / `floor` / `ceil` / `abs` / `sqrt` / `pow` / `pi`; variables come from numeric, boolean or string values in `initial`.
+- Expressions support arithmetic, parentheses and `min` / `max` / `round` / `floor` / `ceil` / `abs` / `sqrt` / `pow` / `pi`; `min` / `max` take at least one argument, `pow` takes exactly two, and the other functions take exactly one. Variables come from numeric, boolean or string values in `initial`; toggle values participate in arithmetic as 0 or 1, and small nonzero decimals keep significant digits (scientific notation below 1e-6). `initial` cannot use the reserved name `pi`.
+- `slider` initial values must lie within `min`–`max` and align with the `min + step` grid (default step 1); `number` initial values must lie within any given bounds; `select` initial values must match both the value and type of an option; `toggle` initial values must be boolean. Non-evaluable initial expressions are rejected by the tool call, and runtime errors are reported on the affected values instead of silently showing `—`.
 - Interactive state lives in the current browser's `localStorage`, keyed by `sessionId + callId`. It survives reloads from the same origin, but not another device or cleared site data.
 - Streaming progressive renders, sending interaction results back to the agent and host storage are not implemented yet.
 
@@ -83,5 +84,9 @@ npm test
 ```
 
 See [docs/PROTOCOL.en.md](./docs/PROTOCOL.en.md) for the protocol reference (the Chinese original is [docs/PROTOCOL.md](./docs/PROTOCOL.md)).
+
+## License
+
+Starting with 0.1.1, this package is licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). In addition to the MIT-style terms, it excludes Anthropic, PBC, its affiliates and Claude products/services from using the Work; commercial use by non-excluded parties is allowed. It is source-available and not an OSI-approved open-source license. Versions already released under MIT remain MIT.
 
 [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)

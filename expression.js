@@ -104,6 +104,12 @@ class Parser {
         }
         this.expect(')');
         if (!Object.hasOwn(FUNCTIONS, t.value)) throw new Error(`Unknown function ${t.value}`);
+        if (t.value === 'min' || t.value === 'max') {
+          if (!args.length) throw new Error(`${t.value} expects at least one argument`);
+        } else {
+          const count = t.value === 'pow' ? 2 : 1;
+          if (args.length !== count) throw new Error(`${t.value} expects ${count} argument(s), got ${args.length}`);
+        }
         return { type: 'call', name: t.value, args };
       }
       if (Object.hasOwn(CONSTANTS, t.value)) return { type: 'number', value: CONSTANTS[t.value] };
@@ -124,6 +130,7 @@ function evaluateNode(node, vars) {
     case 'variable': {
       if (!Object.hasOwn(vars, node.name)) throw new Error(`Unknown variable ${node.name}`);
       const value = vars[node.name];
+      if (typeof value === 'boolean') return Number(value);
       if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`Variable ${node.name} is not a finite number`);
       return value;
     }
@@ -161,7 +168,11 @@ export function validateExpression(source) {
 }
 
 export function evaluateExpression(source, vars = {}) {
-  const value = evaluateNode(parseExpression(source), vars);
+  return evaluateParsedExpression(parseExpression(source), vars);
+}
+
+export function evaluateParsedExpression(ast, vars) {
+  const value = evaluateNode(ast, vars);
   if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error('Expression did not produce a finite number');
   return value;
 }

@@ -1,9 +1,9 @@
 {
   "name": "dsh-smart-ui",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Give DeepSeek Harness agents a declarative way to render interactive calculators, charts, tables and forms inside a conversation.",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "author": "superltmajor-pixel",
   "repository": {
     "type": "git",
@@ -64,7 +64,7 @@
     }
   },
   "engines": {
-    "dsh": "^0.3.0-rc.5"
+    "dsh": "^0.4.0-rc.1"
   },
   "scripts": {
     "test": "node tests/package-check.mjs && node --test tests/*.test.mjs"

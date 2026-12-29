@@ -14,8 +14,9 @@ window.__ModuleLoader__.load({
         preparing: '正在生成交互界面…',
         invalid: '界面描述无效',
         error: '界面未能生成',
-        renderedBelow: '交互界面已显示在本轮回复下方',
-        chartEmpty: '暂无可显示的数值',
+        validated: '交互界面已通过校验',
+        calculationError: '无法计算，请调整输入',
+        chartPartial: '部分数据无法计算，图中已略去相应数据点。请调整输入。',
         chartHelp: '用左右方向键查看数据，按 Esc 收起提示。',
         range: '范围',
         invalidNumber: '请输入有效数值，当前沿用上次有效值',
@@ -24,8 +25,9 @@ window.__ModuleLoader__.load({
         preparing: 'Building interactive UI…',
         invalid: 'Invalid UI specification',
         error: 'The interface could not be rendered',
-        renderedBelow: 'Interactive UI is shown below this reply',
-        chartEmpty: 'No values to display',
+        validated: 'Interactive UI validated',
+        calculationError: 'Cannot calculate. Adjust the inputs.',
+        chartPartial: 'Some values could not be calculated and are missing from the chart. Adjust the inputs.',
         chartHelp: 'Use left and right arrows to inspect values. Escape hides the tooltip.',
         range: 'Range',
         invalidNumber: 'Enter a valid number. Using the last valid value.',
@@ -184,6 +186,8 @@ window.__ModuleLoader__.load({
             this.take(); const args = [];
             if (this.peek().type !== ')') { args.push(this.parseAdditive()); while (this.peek().type === ',') { this.take(); args.push(this.parseAdditive()); } }
             this.expect(')'); if (!Object.hasOwn(FUNCTIONS, t.value)) throw new Error('Unknown function');
+            const variadic = t.value === 'min' || t.value === 'max';
+            if (variadic ? !args.length : args.length !== (t.value === 'pow' ? 2 : 1)) throw new Error('Invalid argument count');
             return { type: 'call', name: t.value, args };
           }
           if (Object.hasOwn(CONSTANTS, t.value)) return { type: 'number', value: CONSTANTS[t.value] };
@@ -195,7 +199,13 @@ window.__ModuleLoader__.load({
     }
     function evalNode(node, vars) {
       if (node.type === 'number') return node.value;
-      if (node.type === 'variable') { if (!Object.hasOwn(vars, node.name) || typeof vars[node.name] !== 'number' || !Number.isFinite(vars[node.name])) throw new Error('Bad variable'); return vars[node.name]; }
+      if (node.type === 'variable') {
+        if (!Object.hasOwn(vars, node.name)) throw new Error('Unknown variable');
+        const value = vars[node.name];
+        if (typeof value === 'boolean') return Number(value);
+        if (!Number.isFinite(value)) throw new Error('Bad variable');
+        return value;
+      }
       if (node.type === 'unary') { const v = evalNode(node.value, vars); return node.op === '-' ? -v : v; }
       if (node.type === 'binary') {
         const a = evalNode(node.left, vars), b = evalNode(node.right, vars);
@@ -239,29 +249,25 @@ window.__ModuleLoader__.load({
       }
       return null;
     }
-    function rootToolName(root) {
-      if ('kind' in root) return (root.call && root.call.name) || root.name || '';
-      return root.name || '';
-    }
     function createTurnSpecSelector(turnNumber) {
-      let lastSig = null;
+      let lastNodes = [];
       let lastItems = [];
       return snapshot => {
         const keys = (snapshot && snapshot.locations && snapshot.locations.getTurn(turnNumber)) || [];
-        const sigParts = [];
         const nodes = [];
         for (const key of keys) {
           const node = snapshot.nodes.get(key);
           if (!node || node.kind !== 'tool-call' || !node.data || !node.data.root) continue;
           const root = node.data.root;
-          if (rootToolName(root) !== 'smart_ui') continue;
-          const argsLen = ('kind' in root ? root.call && root.call.argsRaw : root.argsRaw)?.length || 0;
-          sigParts.push(`${key}:${node.anchorSeq}:${root.callId}:${'kind' in root ? 'r' : 's'}:${argsLen}`);
+          // A stopped turn may contain a started call without a validation result.
+          if (root.kind !== 'tool-result' || (root.call?.name || root.name) !== 'smart_ui') continue;
           nodes.push({ key, root });
         }
-        const sig = sigParts.join('|');
-        if (sig === lastSig) return lastItems;
-        lastSig = sig;
+        // DSH retains unchanged records. A replay may replace a result with the
+        // same call ID and argument length but different content or error status.
+        if (nodes.length === lastNodes.length && nodes.every(({ key, root }, i) =>
+          key === lastNodes[i].key && root === lastNodes[i].root)) return lastItems;
+        lastNodes = nodes;
         lastItems = nodes.map(({ key, root }) => ({
           callId: String(root.callId || key),
           isError: !!root.isError,
@@ -282,7 +288,11 @@ window.__ModuleLoader__.load({
       } catch { return { ...initial }; }
     }
     function formatNumber(value) {
-      try { return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value); } catch { return String(Math.round(value * 100) / 100); }
+      const magnitude = Math.abs(value);
+      const options = magnitude > 0 && magnitude < 1
+        ? { maximumSignificantDigits: 4, notation: magnitude < 1e-6 ? 'scientific' : 'standard' }
+        : { maximumFractionDigits: 2 };
+      try { return new Intl.NumberFormat(undefined, options).format(value); } catch { return String(value); }
     }
     function formatTick(value) {
       if (Math.abs(value) >= 10000) {
@@ -291,12 +301,12 @@ window.__ModuleLoader__.load({
       return formatNumber(value);
     }
     function displayValue(value, state) {
-      if (typeof value === 'number') return formatNumber(value);
       if (typeof value === 'string') return value;
-      if (value && typeof value === 'object' && typeof value.expr === 'string') {
-        try { return formatNumber(evaluateExpression(value.expr, state)); } catch { return '—'; }
-      }
-      return '—';
+      const number = numericValue(value, state);
+      return number === null ? null : formatNumber(number);
+    }
+    function calculationError(t, key = 'calculationError') {
+      return h('span', { className: 'dsh-iui-error', role: 'status' }, t ? t(key) : COPY.zh[key]);
     }
     function numericValue(value, state) {
       if (typeof value === 'number') return Number.isFinite(value) ? value : null;
@@ -353,7 +363,7 @@ window.__ModuleLoader__.load({
           const value = displayValue(node.value, state);
           return h('div', { className: 'dsh-iui-metrics', 'data-emphasis': node.emphasis || 'secondary' },
             h('div', { className: 'dsh-iui-metric-label' }, node.label),
-            h('div', { className: 'dsh-iui-metric-value' }, value, node.suffix ? h('span', { className: 'dsh-iui-metric-suffix' }, node.suffix) : null),
+            h('div', { className: 'dsh-iui-metric-value' }, value ?? calculationError(t), value !== null && node.suffix ? h('span', { className: 'dsh-iui-metric-suffix' }, node.suffix) : null),
             node.hint ? h('div', { className: 'dsh-iui-metric-hint' }, node.hint) : null);
         }
         case 'slider': {
@@ -366,10 +376,13 @@ window.__ModuleLoader__.load({
         case 'number':
           return h(NumberField, { node, state, setValue, t });
         case 'select': {
-          const value = state[node.bind];
+          const selected = node.options.findIndex(option => option.value === state[node.bind]);
           return h('label', { className: 'dsh-iui-field' },
             h('span', { className: 'dsh-iui-field-label' }, node.label),
-            h('select', { className: 'dsh-iui-select', value: String(value), onChange: event => { const picked = node.options.find(option => String(option.value) === event.target.value); if (picked) safeSet(setValue, node.bind, picked.value); } }, node.options.map((option, i) => h('option', { key: i, value: String(option.value) }, option.label))));
+            h('select', { className: 'dsh-iui-select', value: String(selected), onChange: event => {
+              const picked = node.options[event.target.selectedIndex];
+              if (picked) safeSet(setValue, node.bind, picked.value);
+            } }, node.options.map((option, i) => h('option', { key: i, value: String(i) }, option.label))));
         }
         case 'toggle':
           return h('label', { className: 'dsh-iui-toggle' }, h('input', { type: 'checkbox', checked: Boolean(state[node.bind]), onChange: event => safeSet(setValue, node.bind, event.target.checked) }), node.label);
@@ -385,7 +398,7 @@ window.__ModuleLoader__.load({
             node.caption ? h('div', { className: 'dsh-iui-caption' }, node.caption) : null,
             h('div', { className: 'dsh-iui-table-wrap' }, h('table', { className: 'dsh-iui-table' },
               h('thead', null, h('tr', null, columns.map(column => h('th', column.props, column.label)))),
-              h('tbody', null, node.rows.map((row, i) => h('tr', { key: i }, columns.map(column => h('td', column.props, displayValue(row[column.props.key], state)))))))));
+              h('tbody', null, node.rows.map((row, i) => h('tr', { key: i }, columns.map(column => h('td', column.props, displayValue(row[column.props.key], state) ?? calculationError(t)))))))));
         }
         case 'chart':
           return h(Chart, { node, state, t });
@@ -423,12 +436,14 @@ window.__ModuleLoader__.load({
       }, [plot]);
       const refValue = typeof node.referenceLine === 'number' && Number.isFinite(node.referenceLine) ? node.referenceLine : null;
       const series = (node.series || []).map((item, index) => ({
-        label: item.label,
+        label: node.series.some((other, i) => i !== index && other.label === item.label) ? `${item.label} (${index + 1})` : item.label,
         color: ['var(--dsw-alias-brand-primary,#3156d9)', 'var(--dsw-alias-state-success-primary,#16805a)', 'var(--dsw-alias-state-warn-primary,#b26a00)', 'var(--dsw-alias-state-error-primary,#b42318)'][index % 4],
         values: item.values.map(value => numericValue(value, state)),
       }));
       const all = series.flatMap(item => item.values).filter(value => typeof value === 'number');
-      if (!all.length) return h('div', { className: 'dsh-iui-status' }, t ? t('chartEmpty') : COPY.zh.chartEmpty);
+      if (!all.length) return calculationError(t);
+      const partial = series.some(item => item.values.includes(null));
+      const missing = t ? t('calculationError') : COPY.zh.calculationError;
       if (refValue !== null) all.push(refValue);
       const ticks = chartScale(all, node.kind === 'bar', height);
       const min = ticks[0], max = ticks.at(-1);
@@ -528,19 +543,19 @@ window.__ModuleLoader__.load({
           onMouseMove: () => setHover(index),
         }));
       });
-      const tooltipRows = [];
-      if (active !== null) {
-        const seen = new Set();
-        series.forEach(item => {
-          if (seen.has(item.label)) return;
-          seen.add(item.label);
-          const value = item.values[active];
-          tooltipRows.push({ label: item.label, color: item.color, value: typeof value === 'number' ? formatNumber(value) : '—' });
+      function rowsAt(index) {
+        if (index === null) return [];
+        const points = series.map(item => item.values[index]);
+        const formatted = points.map(value => value === null ? missing : formatNumber(value));
+        return series.map(({ label, color }, i) => {
+          // Distinct points can round to the same display value (e.g. 142 and 142.003).
+          const collision = formatted.some((text, j) => text === formatted[i] && points[j] !== points[i]);
+          return { label, color, value: collision ? String(points[i]) : formatted[i] };
         });
       }
-      const legendItems = [];
-      const legendSeen = new Set();
-      series.forEach(item => { if (!legendSeen.has(item.label)) { legendSeen.add(item.label); legendItems.push(item); } });
+      const tooltipRows = rowsAt(active);
+      const keyboardRows = active === keyboard ? tooltipRows : rowsAt(keyboard);
+      const legendItems = series;
       const hx = active !== null ? (node.kind === 'bar' ? groupCenter(active) : xAt(active)) : 0;
       // Place the tooltip on the roomier side, outside very narrow plots.
       const onLeft = hx < width / 2;
@@ -556,9 +571,10 @@ window.__ModuleLoader__.load({
         setKeyboard(Math.max(0, Math.min(node.categories.length - 1, (active ?? 0) + (event.key === 'ArrowRight' ? 1 : -1))));
       };
       return h('div', { className: 'dsh-iui-chart', ref: setPlot },
+        partial ? calculationError(t, 'chartPartial') : null,
         h('div', { className: 'dsh-iui-chart-plot' },
-          h('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', tabIndex: 0, onKeyDown, onFocus: () => setKeyboard(hover ?? 0), onBlur: () => { setKeyboard(null); setHover(null); }, 'aria-label': node.series.map(item => item.label).join(', '), 'aria-description': t ? t('chartHelp') : COPY.zh.chartHelp, onMouseLeave: () => setHover(null) }, elements),
-          h('span', { className: 'dsh-iui-sr', role: 'status', 'aria-atomic': true }, keyboard === null ? '' : [node.categories[keyboard], ...series.map(s => `${s.label} ${s.values[keyboard] == null ? '—' : formatNumber(s.values[keyboard])}`)].join(', ')),
+          h('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', tabIndex: 0, onKeyDown, onFocus: () => setKeyboard(hover ?? 0), onBlur: () => { setKeyboard(null); setHover(null); }, 'aria-label': series.map(item => item.label).join(', '), 'aria-description': t ? t('chartHelp') : COPY.zh.chartHelp, onMouseLeave: () => setHover(null) }, elements),
+          h('span', { className: 'dsh-iui-sr', role: 'status', 'aria-atomic': true }, keyboard === null ? '' : [node.categories[keyboard], ...keyboardRows.map(row => `${row.label} ${row.value}`)].join(', ')),
           active !== null && tooltipRows.length ? h('div', { className: 'dsh-iui-tooltip', 'aria-hidden': true, 'data-smart-ui-tooltip': active, style: tooltipStyle },
             h('div', { className: 'dsh-iui-tooltip-title' }, node.categories[active]),
             tooltipRows.map((row, index) => h('div', { key: index, className: 'dsh-iui-tooltip-row' },
@@ -632,7 +648,7 @@ window.__ModuleLoader__.load({
         return h('div', { className: 'dsh-iui-status dsh-iui-error' }, label('invalid'));
       }
       return h('div', { className: 'dsh-iui-status', 'data-smart-ui-inline-note': '' },
-        `${label('renderedBelow')}${spec.title ? `：${spec.title}` : ''}`);
+        `${label('validated')}${spec.title ? `：${spec.title}` : ''}`);
     }
 
     function SmartUiTurnTail(props) {
@@ -640,7 +656,7 @@ window.__ModuleLoader__.load({
       const turnNumber = turn && turn.turn;
       const selector = React.useMemo(
         () => createTurnSpecSelector(turnNumber),
-        [turnNumber],
+        [turnNumber, sessionId],
       );
       const items = typeof useChat === 'function' ? useChat(selector) : [];
       if (!items.length) return null;
@@ -648,8 +664,8 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'dsh-iui-tail', 'data-smart-ui-tail': '' },
         items.map(item => {
           if (item.isError) return h('div', { key: item.callId, className: 'dsh-iui-status dsh-iui-error' }, label('error'));
-          if (item.spec) return h(SmartUi, { key: item.callId, spec: item.spec, callId: item.callId, sessionId, t });
-          return h('div', { key: item.callId, className: 'dsh-iui-status' }, h('span', { className: 'dsh-iui-spinner' }), label('preparing'));
+          if (item.spec) return h(SmartUi, { key: JSON.stringify([sessionId, item.callId]), spec: item.spec, callId: item.callId, sessionId, t });
+          return h('div', { key: item.callId, className: 'dsh-iui-status dsh-iui-error' }, label('invalid'));
         }));
     }
 

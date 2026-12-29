@@ -25,7 +25,7 @@
 }
 ```
 
-- `initial` 的值只能是数字、布尔值或字符串；所有 `bind` 都必须在这里声明。
+- `initial` 的值只能是数字、布尔值或字符串；所有 `bind` 都必须在这里声明，且不能使用保留名 `pi`。`slider` 初值须在 `min`–`max` 内并对齐 `min + step` 刻度（未写 `step` 按 1）；`number` 初值须在给定范围内；`select` 初值须与某个选项的值及类型一致；`toggle` 初值须为布尔值。
 - `root` 是一棵节点树。
 
 ## 对话中的视觉规范
@@ -100,4 +100,4 @@
 { "expr": "monthly * (((1 + annualRate / 100 / 12) ^ (years * 12)) - 1) / (annualRate / 100 / 12)" }
 ```
 
-表达式支持 `+ - * / % ^`、括号、`min`、`max`、`round`、`floor`、`ceil`、`abs`、`sqrt`、`pow` 和常量 `pi`。变量只能来自 `initial`。表达式在浏览器本地计算，不调用模型或网络。
+表达式支持 `+ - * / % ^`、括号、`min`、`max`、`round`、`floor`、`ceil`、`abs`、`sqrt`、`pow` 和常量 `pi`。`min` / `max` 至少 1 个参数，`pow` 恰好 2 个，其余函数恰好 1 个。变量只能来自 `initial`。表达式在浏览器本地计算，不调用模型或网络。

@@ -25,7 +25,7 @@ dsh plugin --profile desktop add dsh-smart-ui
 
 `desktop` 用于桌面应用，`web` 用于独立的 Web profile。若此前的本地开发副本（旧包名 `dsh-intelligent-ui`）仍在启用，请先停用它再启用本包，避免重复注册 `smart_ui`。
 
-当前支持 DeepSeek Harness `^0.3.0-rc.5`，已在 `0.3.0-rc.5` 上验证；升级到 0.4 前需重新验证。需要 DSH 提供 `tool.call.toolview` 与 `conversation.chat.turnTail` 两个客户端插槽。
+支持 DSH `^0.4.0-rc.1`，包含 **0.4.0-rc.2**。仍在用 DSH 0.3.0-rc.5 的用户可安装 `dsh-smart-ui@0.1.0`。需要 DSH 提供 `tool.call.toolview` 与 `conversation.chat.turnTail` 两个客户端插槽。
 
 ## 使用
 
@@ -72,7 +72,8 @@ dsh plugin --profile desktop add dsh-smart-ui
 ## 边界
 
 - 只接受声明式组件白名单，不执行模型生成的 HTML、CSS 或 JavaScript。
-- 表达式只支持算术、括号和 `min` / `max` / `round` / `floor` / `ceil` / `abs` / `sqrt` / `pow` / `pi`；变量来自 `initial` 的数值、布尔值或字符串。
+- 表达式只支持算术、括号和 `min` / `max` / `round` / `floor` / `ceil` / `abs` / `sqrt` / `pow` / `pi`；`min` / `max` 至少 1 个参数，`pow` 恰好 2 个，其余函数恰好 1 个。变量来自 `initial` 的数值、布尔值或字符串；开关变量在算式中按 0/1 参与计算，小于 1 的非零数值保留有效数字（小于 1e-6 时用科学计数法）。`initial` 不能使用保留名 `pi`。
+- `slider` 初值须在 `min`–`max` 内并对齐 `min + step` 刻度（未写 `step` 按 1）；`number` 初值须在给定范围内；`select` 初值须与某个选项的值及类型一致；`toggle` 初值须为布尔值。初值无法计算时工具调用直接报错；运行中调参出错会在对应位置提示，不再静默显示 `—`。
 - 交互状态保存在当前浏览器的 `localStorage` 中，按 `sessionId + callId` 隔离；同一浏览器源刷新可恢复，跨设备或清理站点数据不保留。
 - 流式渐进渲染、向 Agent 回传操作结果、持久化到 Host 存储尚未实现。
 
@@ -83,5 +84,9 @@ npm test
 ```
 
 协议细节见 [docs/PROTOCOL.md](./docs/PROTOCOL.md)，英文版见 [docs/PROTOCOL.en.md](./docs/PROTOCOL.en.md)。
+
+## 许可证
+
+从 0.1.1 起采用 [MIT + NO CLAUDE License（MITNC-1.0）](LICENSE)。在 MIT 式授权基础上，明确排除 Anthropic, PBC、其关联方及 Claude 产品/服务使用本作品；非排除主体的正常使用与商业使用不受限制。该协议属于 source-available，不是 OSI 认证的开源协议。此前已按 MIT 发布的版本仍为 MIT。
 
 [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)

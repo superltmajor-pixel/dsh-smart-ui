@@ -10,7 +10,7 @@ Use smart_ui proactively, even when the user does not mention charts or UI, if i
 - When changing assumptions affects a choice (loan terms, budget allocation, break-even), offer adjustable inputs linked to live results.
 - When comparing alternatives across several criteria, use a compact comparison if it reveals tradeoffs more clearly than prose.
 - When a trend, outlier or gap matters, plot the available measurements in a small chart.
-Prefer a direct answer for a single calculation, simple facts, explanations, routine coding or troubleshooting. Skip a card that only repeats the answer. Use actual data or clearly labeled assumptions. Never invent observations to fill a chart. Put the complete JSON spec in one call, state the key takeaway briefly, and never claim a card was rendered unless the call succeeded.`;
+Prefer a direct answer for a single calculation, simple facts, explanations, routine coding or troubleshooting. Skip a card that only repeats the answer. Use actual data or clearly labeled assumptions. Never invent observations to fill a chart. Put the complete JSON spec in one call and state the key takeaway briefly. Success confirms validation only. Do not claim the card was displayed.`;
 
 export function apply(ctx) {
   ctx.tools.register({
@@ -42,7 +42,7 @@ export function apply(ctx) {
       },
       render: (_args, value) => [{
         type: 'text',
-        text: `Interactive UI rendered: ${value.title}. Continue with only a short explanation if needed; do not repeat the UI data as plain text.`,
+        text: `Interactive UI validated: ${value.title}. Continue with only a short explanation if needed; do not repeat the UI data as plain text.`,
       }],
     },
     async execute(args) {
@@ -54,7 +54,7 @@ export function apply(ctx) {
         throw error;
       }
       const title = spec.title || 'Interactive UI';
-      const summary = spec.description || `Rendered ${title}`;
+      const summary = spec.description || `Validated ${title}`;
       return { ok: true, version: SPEC_VERSION, title, summary };
     },
     presentCall: args => ({ card: 'generic', title: 'Intelligent UI', kind: 'other', rawInput: args?.spec }),
